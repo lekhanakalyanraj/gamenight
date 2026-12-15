@@ -112,7 +112,7 @@ security-sast:      ## Semgrep: test our custom rules, then scan with community 
 	$(SCAN) -w /src/.semgrep $(SEMGREP) semgrep --test --metrics=off .
 	$(SCAN) $(SEMGREP) semgrep scan --metrics=off $(SEMGREP_RULESETS) --config .semgrep/ --error $(SEMGREP_ARGS)
 security-deps:      ## OSV-Scanner over the npm and uv lockfiles
-	$(SCAN) $(OSV) scan source $(addprefix -L ,$(LOCKFILES))
+	$(SCAN) $(OSV) scan source --config=/src/osv-scanner.toml $(addprefix -L ,$(LOCKFILES))   # one config for every lockfile
 security-workflows: ## zizmor and actionlint over the GitHub Actions workflows
 	uvx $(ZIZMOR) $(ZIZMOR_ARGS) .github/
 	$(SCAN) $(ACTIONLINT) -color

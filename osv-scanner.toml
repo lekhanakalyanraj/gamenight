@@ -1,3 +1,33 @@
 # Accepted OSV-Scanner findings, each with its reason and an expiry: on that date the finding fails the scan again,
 # so it's looked at once more (a fix may be out by then).
-# None at the moment.
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"
+ignoreUntil = 2027-01-31
+reason = """orjson 3.12 (hash collisions in loads() can swap object keys); no release is fixed yet (3.13.0 is the latest and still affected). It comes in
+through LangGraph's SDK and Agent Server, on the agents and dispatcher only. The Agent Server is private: it parses
+JSON only from the web app's proxy, which rebuilds every request from the host's text (agents-proxy.ts), and from the
+dispatcher; players never reach it. Lift this as soon as a fixed orjson ships."""
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4404"
+ignoreUntil = 2027-01-31
+reason = """orjson 3.12 (dumps() can overflow when strings precede numbers); no release is fixed yet (3.13.0 is the latest and still affected). It comes in
+through LangGraph's SDK and Agent Server, on the agents and dispatcher only. The Agent Server is private: it parses
+JSON only from the web app's proxy, which rebuilds every request from the host's text (agents-proxy.ts), and from the
+dispatcher; players never reach it. Lift this as soon as a fixed orjson ships."""
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"
+ignoreUntil = 2027-01-31
+reason = """orjson 3.12 (loads() can read a released memoryview); no release is fixed yet (3.13.0 is the latest and still affected). It comes in
+through LangGraph's SDK and Agent Server, on the agents and dispatcher only. The Agent Server is private: it parses
+JSON only from the web app's proxy, which rebuilds every request from the host's text (agents-proxy.ts), and from the
+dispatcher; players never reach it. Lift this as soon as a fixed orjson ships."""
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"
+ignoreUntil = 2027-01-31
+reason = """orjson 3.12 (dumps() can overflow closing nested arrays); no release is fixed yet (3.13.0 is the latest and still affected). It comes in
+through LangGraph's SDK and Agent Server, on the agents and dispatcher only. The Agent Server is private: it parses
+JSON only from the web app's proxy, which rebuilds every request from the host's text (agents-proxy.ts), and from the
+dispatcher; players never reach it. Lift this as soon as a fixed orjson ships."""
