@@ -42,6 +42,9 @@ Heads Up.
   itself: no model call, and no missing question, during play.
 - **One design, every screen.** A teenage-engineering-style design system that scales from a 360 px phone to a 4K
   TV, checked at six widths and against WCAG 2.2 AA with axe in every end-to-end run.
+- **Any AI agent can ask it what to play.** A public MCP server answers "what can 8 of us play in 30 minutes?" and
+  "how do you play Heads Up?" from the game catalogue. It's read-only, rate-limited and refuses other sites' web
+  pages, with the protocol written by hand to keep the dependency count at zero.
 - **Evals gate merges.** Golden cases, leak attacks, narration, quiz accuracy and fun, card review and real-model
   games, on a $10/month budget.
 - **Built to run.** Five services, an outbox, one OpenTelemetry trace from tap to model call, Grafana dashboards, a
@@ -99,6 +102,17 @@ make check                        # database, web and service tests
 make simulate GAME=quiz           # bots play whole games and hunt for leaks
 npm run test:e2e -w @gamenight/web
 ```
+
+## Use it from an AI agent (MCP)
+
+The catalog service is an MCP server, at `/mcp` on its port, with two read-only tools: `search_games` (by players and
+minutes) and `get_rules` (a game's rules, step by step). With `make catalog-dev` running, add it to Claude Code:
+
+```bash
+claude mcp add --transport http gamenight http://localhost:8136/mcp
+```
+
+Then ask: "what can 8 of us play in 20 minutes, and how does it work?"
 
 ## Repo
 

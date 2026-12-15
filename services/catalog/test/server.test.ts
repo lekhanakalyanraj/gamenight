@@ -11,6 +11,9 @@ const games = {
     seen.push(filters);
     return [{ slug: "undercover", name: "Undercover", min_players: 3, max_players: 16, minutes: 20, summary: "..." }];
   },
+  async rules() {
+    return null;
+  },
   async close() {},
 };
 const server = createCatalogServer({ games, serviceToken: "test-token" });

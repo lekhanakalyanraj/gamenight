@@ -25,7 +25,7 @@ flowchart LR
 | agents | LangGraph Agent Server (Python) | host chat, lobby welcomes, the Undercover game master | agent threads (its own Postgres) |
 | dispatcher | Python | outbox events to the agents; game timers | `dispatch` schema |
 | voice | Python, FastAPI | voices every line the TV shows; the only holder of the ElevenLabs key | `narration` schema, the `narration` audio bucket |
-| catalog | TypeScript | health only (catalogue API + MCP server in slice 9) | `catalog` schema |
+| catalog | TypeScript | the games API for the AI host, and a public MCP server for any AI agent | `catalog` schema |
 
 ## How a game runs
 
@@ -142,6 +142,23 @@ Undercover is the first game. The database runs the rules, and an AI game master
 - **They also try illegal moves,** which the database must refuse, and replay game-master events, which must apply once.
 - **Every line the AI host said is scanned too:** no word, and no player named with their true role before it was revealed.
 - **Any leak or unfinished game fails the run.** A game whose broadcasts Realtime lost (local Realtime restarts its database stream every 10 minutes) can't be fully scanned, so it's replayed instead of counted.
+
+## The MCP server
+
+**The catalog service is a public MCP server** (slice 9), so any AI agent can ask what gamenight can play and how.
+- **Two read-only tools:**
+  - `search_games` (players 1 to 16, at most so many minutes);
+  - `get_rules` (a game's rules as numbered steps, from `catalog.games.rules`).
+  - Both carry `readOnlyHint`, and return text for the model plus structured content matching an output schema.
+- **Transport:** MCP's Streamable HTTP, stateless, with plain JSON replies. Each POST is one JSON-RPC message; there's no session, no server-sent event stream, and no batching. It negotiates protocol versions 2025-11-25, 2025-06-18 and 2025-03-26.
+- **Written by hand** (`services/catalog/src/mcp.ts`, about 200 lines). The official SDK would add 17 runtime packages (Express, Hono, a JWT library) to serve two read-only tools. The SDK's own client is a test-only dependency, and checks this server in the tests.
+- **Guards:**
+  - **Reach:** it reads only `catalog.games`, as `catalog_svc`, which can read nothing else and change nothing. Rooms, games in play and players are out of its reach.
+  - **Input:** arguments are checked before any query. A bad one is a tool error the model can read and correct, and never reaches the database.
+  - **Browsers:** a request from a web page on another site is refused (403), unless its origin is listed in `MCP_ALLOWED_ORIGINS`, so a page can't use a visitor's browser to reach it.
+  - **Load:** 60 requests a minute per client address (`MCP_REQUESTS_PER_MINUTE`), keyed on the socket address, never on a forgeable forwarded-for header. Messages are capped at 16 KB.
+  - **Failure:** a database failure becomes a JSON-RPC internal error, never a crash or a stack trace.
+- **Tests:** the SDK client lists and calls both tools; and protocol errors, notifications, versions, origins, size, rate limits and database failures are each checked. pgTAP checks that every game has its rules, readable by the catalog service and read-only to it.
 
 ## Design
 
