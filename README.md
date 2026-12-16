@@ -103,6 +103,18 @@ make simulate GAME=quiz           # bots play whole games and hunt for leaks
 npm run test:e2e -w @gamenight/web
 ```
 
+### Host a game night
+
+After `npm install`, one command starts everything for a real party, with phones on the same Wi-Fi as the laptop:
+
+```bash
+make party                              # free: a scripted host and a tone for the voice
+make party GAMENIGHT_MODEL=anthropic    # the real AI host (ANTHROPIC_API_KEY in .env)
+```
+
+It starts Docker and the database if needed, then every service, waits until each answers, and prints the TV's
+address. Open that on the TV, host from your phone, and players scan the QR code. Ctrl+C stops it all.
+
 ## Use it from an AI agent (MCP)
 
 The catalog service is an MCP server, at `/mcp` on its port, with two read-only tools: `search_games` (by players and

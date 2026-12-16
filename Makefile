@@ -27,13 +27,15 @@ SEMGREP_RULESETS = --config p/typescript --config p/react --config p/nextjs --co
 SCAN = docker run --rm -v "$(CURDIR)":/src -w /src \
        -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src
 
-.PHONY: trace-check simulate simulator-test help images image-web image-catalog scan-image sbom security-docker dast services-test up down db-start db-stop db-reset db-test db-types db-advisors agents-build services-up services-down \
+.PHONY: party trace-check simulate simulator-test help images image-web image-catalog scan-image sbom security-docker dast services-test up down db-start db-stop db-reset db-test db-types db-advisors agents-build services-up services-down \
         agents-logs agents-dev dispatcher-dev voice-dev voice-latency catalog-dev agents-test web lan web-check check security security-secrets security-sast security-deps \
         security-workflows hooks kind-up kind-deploy kind-netpol-test kind-down helm-deps helm-check
 
 help:            ## list commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/'
 
+party:           ## game night in one command: database, every service, web on the Wi-Fi; prints where the TV and phones go
+	@GAMENIGHT_MODEL=$(GAMENIGHT_MODEL) GAMENIGHT_VOICE=$(GAMENIGHT_VOICE) scripts/party.sh
 up: db-start services-up                  ## start Supabase and every service
 down: services-down db-stop               ## stop everything
 
