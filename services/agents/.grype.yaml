@@ -8,3 +8,28 @@ ignore:
     reason: >-
       CPython 3.12 in LangChain's langgraph-api base image; the fix exists only in 3.14. The flaw is in
       tarfile's extraction filters, and the agents never extract archives. Reviewed 28 Sep 2026.
+  # LangChain's own Go binary in the langgraph-api base image (its gRPC core API), built with Go 1.27.4 and
+  # golang.org/x/net 0.62.0; the base image is already its newest build, so only a LangChain rebuild fixes these.
+  # All four make the server spend too much CPU or memory on a hostile request. The Agent Server is private: only
+  # the web app's proxy and the dispatcher reach it, and the Kubernetes network policies refuse everyone else.
+  # Scoped to that binary. Reviewed 17 Dec 2026; review again by 31 Jan 2027 or with the next base image.
+  - vulnerability: GO-2026-7037
+    package:
+      name: stdlib
+      location: /usr/local/bin/core-api-grpc
+  - vulnerability: GO-2026-7038
+    package:
+      name: stdlib
+      location: /usr/local/bin/core-api-grpc
+  - vulnerability: GO-2026-7051
+    package:
+      name: stdlib
+      location: /usr/local/bin/core-api-grpc
+  - vulnerability: GO-2026-7052
+    package:
+      name: stdlib
+      location: /usr/local/bin/core-api-grpc
+  - vulnerability: GO-2026-7051
+    package:
+      name: golang.org/x/net
+      location: /usr/local/bin/core-api-grpc
