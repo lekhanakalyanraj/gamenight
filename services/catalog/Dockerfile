@@ -2,13 +2,13 @@
 #   docker build -f services/catalog/Dockerfile .
 # Node runs the TypeScript directly (type stripping), so there's no build step.
 
-FROM node:22-trixie-slim@sha256:96c9160ec5923092200d94f778954135ca8eb925ba7080d7bea91276db87cfe5 AS deps
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1 AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY services/catalog/package.json services/catalog/
 RUN npm ci --workspace @gamenight/catalog --include-workspace-root=false --omit=dev --ignore-scripts
 
-FROM node:22-trixie-slim@sha256:96c9160ec5923092200d94f778954135ca8eb925ba7080d7bea91276db87cfe5
+FROM node:22-trixie-slim@sha256:8aab0e10f343ab58893adc2250a47ec2bd1d3bf0d255e2d971a3045abbaea4e1
 # Debian's security updates, so a fix published after the base image was built still ships (the image scan
 # fails on any fixable high or critical vulnerability; upstream rebuilds can take days).
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*

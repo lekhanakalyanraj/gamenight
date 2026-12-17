@@ -4,7 +4,7 @@ create extension if not exists pgtap with schema extensions;
 -- Each service role reaches only its own schema. These checks cover every table in every
 -- application schema, including ones added later, so a cross-service shortcut fails CI.
 
-select plan(11);
+select plan(14);
 
 create temp table svc (role text, own_schema text) on commit drop;
 insert into svc values ('dispatcher_svc', 'dispatch'), ('voice_svc', 'narration'), ('catalog_svc', 'catalog'),
@@ -67,6 +67,18 @@ select throws_ok($$ set local role catalog_svc; insert into catalog.games values
                  '42501', null, 'the catalogue is read-only for the catalog service');
 select throws_ok($$ set local role voice_svc; select * from catalog.games $$,
                  '42501', null, 'the voice service cannot read the catalogue');
+
+-- The MCP server's get_rules: every game has its rules, readable by the catalog service, which can't change them.
+set local role catalog_svc;
+create temp table catalog_rules on commit drop as
+  select count(*) filter (where cardinality(rules) >= 3)::int as with_rules, count(*)::int as games from catalog.games;
+reset role;
+select is((select with_rules from catalog_rules), (select games from catalog_rules),
+          'the catalog service reads every game''s rules');
+select throws_ok($$ set local role catalog_svc; update catalog.games set rules = '{}' $$,
+                 '42501', null, 'the rules are read-only for the catalog service');
+select throws_ok($$ update catalog.games set rules = array['<script>'] where slug = 'undercover' $$,
+                 '23514', null, 'rules hold no markup');
 
 -- The dashboards' operations numbers: the dispatcher reads counts, and nothing more; nobody else may ask.
 grant dispatcher_svc to postgres;
