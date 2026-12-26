@@ -26,3 +26,7 @@ infra/helm/gamenight/charts/*/charts/
 infra/helm/gamenight/charts/*/Chart.lock
 .helm-rendered.yaml
 load-report*
+
+# Notes for coding tools (Next.js writes apps/web/AGENTS.md itself in development)
+AGENTS.md
+CLAUDE.md
