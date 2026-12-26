@@ -5,9 +5,13 @@
 [![codeql](https://github.com/lekhanakalyanraj/gamenight/actions/workflows/codeql.yml/badge.svg)](https://github.com/lekhanakalyanraj/gamenight/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lekhanakalyanraj/gamenight/badge)](https://scorecard.dev/viewer/?uri=github.com/lekhanakalyanraj/gamenight)
 
-Party games for a living room, run by AI. The TV hosts the room, everyone plays on their phone, and AI agents run
-the games and narrate them out loud, in a laid-back host's voice. Three games so far: Undercover, Quiz Night and
-Heads Up.
+**Party games for a living room, hosted by AI.** The TV runs the room, everyone plays on their phone, and AI agents
+run the games and narrate them out loud. Three games: Undercover, Quiz Night and Heads Up.
+
+It's a full system, end to end: web app, realtime database, AI agents, voice, tests and infrastructure.
+
+**[How it works](#how-it-works)** · **[Highlights](#highlights)** · **[Tech stack](#tech-stack)** ·
+**[Try it](#try-it)** · **[Engineering write-up](ENGINEERING.md)**
 
 <p align="center">
   <img src=".github/readme/quiz-tv.webp" alt="Quiz Night on the TV" width="72%">
@@ -28,28 +32,6 @@ Heads Up.
   </tr>
 </table>
 
-## What's interesting
-
-- **Postgres keeps the secrets.** Words, live answers and cards are guarded by row-level security and per-device
-  Realtime topics, not the UI. A simulator plays whole games with bots that try to cheat; any leak fails CI.
-- **The AI can't cheat either.** Game masters (LangGraph) act only through validated Postgres functions, once per
-  event. Every line the host says is checked in code and by the database before it reaches the TV.
-- **AI content is checked against sources.** Players describe what they're into ("90s Bollywood and SRK films"); the
-  agents research it on the web, and a question is kept only if code finds its quote on the cited page (forums and
-  fan sites refused) and a judge agrees. Brain teasers have no source, so a second model must solve each one blind.
-- **The whole quiz is ready before it starts.** Code picks every question of every themed round (brain teasers
-  first, connections last), the model writes the host's script in two calls, and then Postgres runs the quiz by
-  itself: no model call, and no missing question, during play.
-- **One design, every screen.** A teenage-engineering-style design system that scales from a 360 px phone to a 4K
-  TV, checked at six widths and against WCAG 2.2 AA with axe in every end-to-end run.
-- **Any AI agent can ask it what to play.** A public MCP server answers "what can 8 of us play in 30 minutes?" and
-  "how do you play Heads Up?" from the game catalogue. It's read-only, rate-limited and refuses other sites' web
-  pages, with the protocol written by hand to keep the dependency count at zero.
-- **Evals gate merges.** Golden cases, leak attacks, narration, quiz accuracy and fun, card review and real-model
-  games, on a $10/month budget.
-- **Built to run.** Five services, an outbox, one OpenTelemetry trace from tap to model call, Grafana dashboards, a
-  load test, Kubernetes with restricted pods, signed images with SBOMs.
-
 ## How it works
 
 ```mermaid
@@ -62,9 +44,35 @@ flowchart LR
   SB -- "lines" --> VOICE["voice"] -. "text to speech" .-> EL["ElevenLabs"]
 ```
 
-A tap is an RPC. Postgres checks it, updates the game and writes an event. The dispatcher hands the event to the
-AI game master, which moves the game on through its own narrow API and narrates. Screens follow along over
-Realtime, and the voice service turns each line into audio.
+1. A player taps. Postgres checks the move, updates the game and records an event.
+2. The dispatcher hands that event to an AI game master, which moves the game on and writes the host's next line.
+3. Every screen updates live, and the voice service speaks the line on the TV.
+
+## Highlights
+
+**The database guards the secrets and the rules, not the AI.** Party games depend on hidden information, so protecting it
+isn't left to the screens or a prompt. Players can read only their own card, the agents can act only through checked
+database functions, and every line the host says is checked before the TV shows it.
+
+**Bots try to cheat on every pull request.** A simulator plays whole games while its bots try to read other players'
+cards and slip in illegal moves. One leak fails the build.
+
+**Quiz questions come with evidence.** Agents research each player's topic on the web. A question is kept only if its
+supporting quote is really on the cited page and a separate AI judge agrees with the answer.
+
+**The quiz never waits for a model.** Every question and host line is prepared before the quiz starts, then Postgres
+runs it on its own clock.
+
+**AI behaviour is tested like code.** Prompt-injection attacks, answer accuracy, narration and whole games are scored
+against the real model. [Latest results](ENGINEERING.md#eval-results).
+
+**Other AI agents can use it.** A read-only [MCP server](#use-it-from-an-ai-agent-mcp) tells any assistant which games
+suit a group, and how to play them.
+
+**It's built to run in production.** Five separate services, tracing from a tap to the model call, Grafana dashboards,
+Kubernetes charts, and signed container images.
+
+**It works on every screen.** One design system from a 360 px phone to a 4K TV, with automated WCAG 2.2 AA checks.
 
 ## Tech stack
 
@@ -79,46 +87,27 @@ Realtime, and the voice service turns each line into audio.
 | Testing | pgTAP, pytest, Playwright with axe, a game simulator, promptfoo |
 | Security | Semgrep, CodeQL, gitleaks, OSV-Scanner, Grype, OWASP ZAP |
 
-## Run it locally
+## Try it
 
-You need Docker, Node 22+ and [uv](https://docs.astral.sh/uv/).
+You need Docker, Node 22+ and [uv](https://docs.astral.sh/uv/). It runs free, with no API keys: a scripted host stands
+in for the AI model, and a tone for the voice.
 
 ```bash
 npm install
-cp .env.example .env                           # ANTHROPIC_API_KEY, LANGSMITH_API_KEY; optional: ELEVENLABS_API_KEY
-                                               # (voice), TAVILY_API_KEY (web research for quiz questions)
-make db-start                                  # local Supabase
-cp apps/web/.env.example apps/web/.env.local   # publishable key from `npx supabase status -o env`
-GAMENIGHT_MODEL=fake make agents-dev           # free scripted AI; drop the variable for the real model
-make dispatcher-dev
-make web                                       # http://localhost:3100 (make lan for real phones on your Wi-Fi)
+make party
 ```
 
-Open `/tv` on one screen, sign in as `host@gamenight.test` (password in [supabase/seed.sql](supabase/seed.sql)) on
-another, create a room and connect the TV. Players join with the room code.
+It starts everything and prints three addresses. Open the TV one on a big screen, sign in on the host one as
+`host@gamenight.test` (password in [supabase/seed.sql](supabase/seed.sql)), create a room and connect the TV. Players
+on the same Wi-Fi scan the QR code. Ctrl+C stops it.
 
-```bash
-make check                        # database, web and service tests
-make simulate GAME=quiz           # bots play whole games and hunt for leaks
-npm run test:e2e -w @gamenight/web
-```
-
-### Host a game night
-
-After `npm install`, one command starts everything for a real party, with phones on the same Wi-Fi as the laptop:
-
-```bash
-make party                              # free: a scripted host and a tone for the voice
-make party GAMENIGHT_MODEL=anthropic    # the real AI host (ANTHROPIC_API_KEY in .env)
-```
-
-It starts Docker and the database if needed, then every service, waits until each answers, and prints the TV's
-address. Open that on the TV, host from your phone, and players scan the QR code. Ctrl+C stops it all.
+For the real AI host, put an `ANTHROPIC_API_KEY` in `.env` and run `make party GAMENIGHT_MODEL=anthropic`. Running the
+services one by one, and the tests, are covered in the [engineering write-up](ENGINEERING.md#run-and-test-it).
 
 ## Use it from an AI agent (MCP)
 
 The catalog service is an MCP server, at `/mcp` on its port, with two read-only tools: `search_games` (by players and
-minutes) and `get_rules` (a game's rules, step by step). With `make catalog-dev` running, add it to Claude Code:
+minutes) and `get_rules` (a game's rules, step by step). With `make party` running, add it to Claude Code:
 
 ```bash
 claude mcp add --transport http gamenight http://localhost:8136/mcp
@@ -128,18 +117,16 @@ Then ask: "what can 8 of us play in 20 minutes, and how does it work?"
 
 ## Repo
 
-```
-apps/web/            Next.js: TV, phones, host
-services/agents/     LangGraph game masters, narrator, evals
-services/dispatcher/ outbox and game timers
-services/voice/      lines to audio
-supabase/            schema, RLS, game RPCs, pgTAP tests
-evals/simulator/     bots, leak probes, load test
-infra/               docker-compose, Helm charts, Grafana
-```
-
-The full write-up (each game's rules and secrets, the voice pipeline, security checks, observability, Kubernetes,
-evals and their latest results) is in [ENGINEERING.md](ENGINEERING.md).
+| Folder | What's in it |
+|---|---|
+| [`apps/web`](apps/web) | The Next.js app: TV, phones and host |
+| [`services/agents`](services/agents) | LangGraph game masters, the narrator, and their evals |
+| [`services/dispatcher`](services/dispatcher) | Delivers game events to the agents; runs the timers |
+| [`services/voice`](services/voice) | Turns the host's lines into audio |
+| [`services/catalog`](services/catalog) | The game catalogue and MCP server |
+| [`supabase`](supabase) | Database schema, access rules, game logic and database tests |
+| [`evals/simulator`](evals/simulator) | Bots that play whole games and hunt for leaks |
+| [`infra`](infra) | Docker Compose, Helm charts and Grafana dashboards |
 
 ## Licence
 
