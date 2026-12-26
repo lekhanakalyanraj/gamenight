@@ -23,12 +23,12 @@ It's a full system, end to end: web app, realtime database, AI agents, voice, te
   <tr>
     <td width="33%"><img src=".github/readme/undercover-tv.webp" alt="Undercover on the TV"><br><sub><b>Undercover.</b> Each phone holds a secret word, face down until it's held.</sub></td>
     <td width="33%"><img src=".github/readme/headsup-tv.webp" alt="Heads Up on the TV"><br><sub><b>Heads Up.</b> The card is on the TV only; the guesser's phone never gets it.</sub></td>
-    <td width="33%"><img src=".github/readme/lobby-tv.webp" alt="The TV lobby"><br><sub><b>Lobby.</b> Pair the TV by code, join by QR.</sub></td>
+    <td width="33%"><img src=".github/readme/lobby-tv.webp" alt="The TV lobby"><br><sub><b>Lobby.</b> Pair the TV by code, join by QR, and pick a quiz topic.</sub></td>
   </tr>
   <tr>
     <td align="center"><img src=".github/readme/undercover-phone.webp" alt="A phone: your turn" width="46%"></td>
     <td align="center"><img src=".github/readme/headsup-phone.webp" alt="The guesser's phone" width="46%"></td>
-    <td align="center"><img src=".github/readme/lobby-phone.webp" alt="A phone in the lobby" width="46%"></td>
+    <td align="center"><img src=".github/readme/lobby-phone.webp" alt="Picking a quiz topic on a phone" width="46%"></td>
   </tr>
 </table>
 
